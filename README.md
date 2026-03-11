@@ -1,0 +1,1 @@
+This repository contains all of the code examples used in our 2026 GTC talk (*Five Bottlenecks, Five Fixes: How We Avoid Leaving Training Performance on the Table*)[https://register.nvidia.com/flow/nvidia/gtc26/ap/page/catalog/session/1765831633348001YHfZ].
