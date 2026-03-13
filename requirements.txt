@@ -1,0 +1,10 @@
+# PyTorch with CUDA support.
+# See https://pytorch.org/get-started/locally/ for installation instructions
+# specific to your CUDA version. For example:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu126
+torch>=2.9.0
+
+# NVIDIA CuTile - used for the padded matmul kernel in train_05_cutile.py
+# Requires CUDA toolkit to be installed on the system.
+# See https://nvidia.github.io/cuda-python/ for details.
+cuda-tile>=1.1.0

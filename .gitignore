@@ -1,0 +1,7 @@
+*.diff
+__pycache__/
+*.egg-info/
+build/
+.venv/
+.hgignore.in
+scratch

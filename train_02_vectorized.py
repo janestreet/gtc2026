@@ -1,0 +1,94 @@
+import collections
+
+import torch
+from common import EwmaDataset, StepTimer, loss_func
+from model import Config, Model
+
+
+class Logger:
+    def __init__(self, responders: list[str], device: str | torch.device):
+        self.responders = responders
+        self.preds_squared = torch.zeros(len(responders), device=device)
+        self.targets_squared = torch.zeros(len(responders), device=device)
+        self.covar_accum = torch.zeros(len(responders), device=device)
+        self.gradients_avg = collections.defaultdict(list)
+
+    def update(self, preds, targets):
+        self.preds_squared += (preds**2).view(-1, len(self.responders)).sum(dim=0)
+        self.targets_squared += (targets**2).view(-1, len(self.responders)).sum(dim=0)
+        self.covar_accum += (preds * targets).view(-1, len(self.responders)).sum(dim=0)
+
+    def compute_corrs(self):
+        preds_std = self.preds_squared**0.5
+        targets_std = self.targets_squared**0.5
+        corrs = self.covar_accum / (preds_std * targets_std)
+        return {resp: corrs[i].item() for i, resp in enumerate(self.responders)}
+
+    def log_gradients_average(self, model):
+        for name, param in model.named_parameters():
+            self.gradients_avg[name].append(param.abs().mean())
+
+
+def train(dataloader, model: Model, timer):
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = model.to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=3e-5)
+    compiled_model = torch.compile(model)
+    logger = Logger([f"symbol_{i}" for i in range(model.config.num_outputs)], device)
+
+    timer.start()
+    for batch in dataloader:
+        batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
+
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            preds = compiled_model(batch["inputs"], batch["seq_lens"])
+
+        loss = loss_func(preds, batch["targets"], batch["seq_lens"])
+        torch._assert_async(~loss.isnan())
+        optimizer.zero_grad()
+        loss.backward()
+        logger.log_gradients_average(model)
+        optimizer.step()
+        logger.update(preds, batch["targets"])
+        timer.step()
+    timer.finish()
+
+    corrs = logger.compute_corrs()
+    print(f"Worst corr {min(corrs.values()):.3f}, best corr {max(corrs.values()):.3f}")
+
+
+def main():
+    torch.manual_seed(4242)
+
+    input_size = 256
+    batch_size = 32
+    num_batches = 10
+
+    dataset = EwmaDataset(
+        input_size, max_num_tokens=4096, num_samples=num_batches * batch_size
+    )
+    dataloader = torch.utils.data.DataLoader(
+        dataset, batch_size=batch_size, shuffle=True, pin_memory=True, num_workers=8
+    )
+    timer = StepTimer(num_batches)
+
+    config = Config(
+        hidden_size=1536,
+        projection_size=1536 * 2,
+        num_heads=12,
+        num_blocks=10,
+        num_inputs=input_size,
+        num_outputs=input_size,
+    )
+    model = Model(config)
+    train(dataloader, model, timer)
+    torch.cuda.synchronize()
+
+    # We skip the first couple of timings because those incorporate a lot of startup
+    # cost that we don't want to measure in our steady-state training average.
+    timings = timer.all_timings()
+    mean_time = sum(timings[5:]) / len(timings[5:])
+    print(f"Mean step time: {mean_time:.2f}ms")
+
+if __name__ == "__main__":
+    main()
