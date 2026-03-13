@@ -39,6 +39,8 @@ You'll need a system with
 1. An NVIDIA GPU
 2. A working [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) installation in
    your `PATH`
+3. A C toolchain that can compile torch extensions (e.g. you need the
+    `python3-dev` package)
 
 Our only python dependencies are `torch` and `cuda-tile`. You'll need to install those
 before you can run the scripts:
@@ -61,3 +63,6 @@ After installing, you can run the training scripts directly e.g.
 ```bash
 python train_01_baseline.py
 ```
+
+You may need to use a smaller model or smaller batch size in order to run on a
+GPU with less RAM. Consider passing

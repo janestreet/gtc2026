@@ -4,6 +4,10 @@
 #   pip install torch --index-url https://download.pytorch.org/whl/cu126
 torch>=2.9.0
 
+# This dependency is not actually required, but PyTorch complains if you don't have it
+# installed
+numpy
+
 # NVIDIA CuTile - used for the padded matmul kernel in train_05_cutile.py
 # Requires CUDA toolkit to be installed on the system.
 # See https://nvidia.github.io/cuda-python/ for details.
