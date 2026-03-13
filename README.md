@@ -42,8 +42,7 @@ You'll need a system with
 3. A C toolchain that can compile torch extensions (e.g. you need the
     `python3-dev` package)
 
-Our only python dependencies are `torch` and `cuda-tile`. You'll need to install those
-before you can run the scripts:
+You'll need to install our python dependencies as well before you can run the scripts.
 
 ```bash
 # Create and activate a virtual environment

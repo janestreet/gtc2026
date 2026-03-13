@@ -8,6 +8,9 @@ torch>=2.9.0
 # installed
 numpy
 
+# We need ninja in order to build the custom CUDA kernels added in train_03_cuda.py
+ninja
+
 # NVIDIA CuTile - used for the padded matmul kernel in train_05_cutile.py
 # Requires CUDA toolkit to be installed on the system.
 # See https://nvidia.github.io/cuda-python/ for details.
