@@ -65,4 +65,10 @@ python train_01_baseline.py
 ```
 
 You may need to use a smaller model or smaller batch size in order to run on a
-GPU with less RAM. Consider passing
+GPU with less RAM. Consider passing a smaller `--num-blocks` or a smaller
+`--max-num-tokens` to reduce the RAM requirements. For example, the following command
+should work on A100 or L40S
+
+```bash
+python train_01_baseline.py --max-num-tokens 1024
+```

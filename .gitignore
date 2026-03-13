@@ -5,3 +5,4 @@ build/
 .venv/
 .hgignore.in
 scratch
+js-internal-setup-env.sh

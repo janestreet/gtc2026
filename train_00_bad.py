@@ -1,3 +1,4 @@
+import argparse
 import collections
 
 import torch
@@ -32,15 +33,15 @@ class Logger:
             self.gradients_avg[name].append(param.abs().mean())
 
 
-def train(dataloader, model, timer):
+def train(dataloader, model: Model, timer):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=3e-5)
     logger = Logger([f"symbol_{i}" for i in range(128)])
     timer.start()
     for batch in dataloader:
-        # Move everything to the GPU
         batch = {k: v.to(device) for k, v in batch.items()}
+
         preds = model(batch["inputs"], batch["seq_lens"])
         loss = loss_func(preds, batch["targets"], batch["seq_lens"])
         if loss.isnan():
@@ -56,26 +57,38 @@ def train(dataloader, model, timer):
     corrs = logger.compute_corrs()
     print(f"Worst corr {min(corrs.values()):.3f}, best corr {max(corrs.values()):.3f}")
 
-def main():
-    torch.manual_seed(4242)
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--num-blocks",      type=int, default=10,   help="number of transformer blocks in the model")
+    parser.add_argument("--max-num-tokens",  type=int, default=4096, help="maximum length of any sequence in the training batch")
+    parser.add_argument("--input-size",      type=int, default=256,  help="number of input features per token")
+    parser.add_argument("--output-size",     type=int, default=256,  help="number of output features per token")
+    parser.add_argument("--batch-size",      type=int, default=32,   help="number of sequences per training batch")
+    parser.add_argument("--num-batches",     type=int, default=10,   help="total number of training batches to run in the test")
+    parser.add_argument("--hidden-size",     type=int, default=1536, help="hidden dimension of the transformer")
+    parser.add_argument("--projection-size", type=int, default=3072, help="projection dimension in the feed-forward blocks")
+    parser.add_argument("--num-heads",       type=int, default=12,   help="number of attention heads per block")
+    parser.add_argument("--seed",            type=int, default=4242, help="random seed for reproducibility")
+    return parser.parse_args()
 
-    input_size = 256
-    batch_size = 32
-    num_batches = 10
+
+def main():
+    args = parse_args()
+    torch.manual_seed(args.seed)
 
     dataset = EwmaDataset(
-        input_size, max_num_tokens=4096, num_samples=num_batches * batch_size
+        args.input_size, max_num_tokens=args.max_num_tokens, num_samples=args.num_batches * args.batch_size
     )
-    dataloader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=True)
-    timer = StepTimer(num_batches)
+    dataloader = torch.utils.data.DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
+    timer = StepTimer(args.num_batches)
 
     config = Config(
-        hidden_size=1536,
-        projection_size=1536 * 2,
-        num_heads=12,
-        num_blocks=10,
-        num_inputs=input_size,
-        num_outputs=input_size,
+        hidden_size=args.hidden_size,
+        projection_size=args.projection_size,
+        num_heads=args.num_heads,
+        num_blocks=args.num_blocks,
+        num_inputs=args.input_size,
+        num_outputs=args.output_size,
     )
     model = Model(config)
     train(dataloader, model, timer)
