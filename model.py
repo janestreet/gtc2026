@@ -192,12 +192,14 @@ def test_forward():
     x = torch.randn(batch_size, num_tokens, config.num_inputs, device=device)
 
     seq_lens = torch.randint(128, num_tokens, (batch_size,), device=device)
-    padding_mask = torch.arange(num_tokens, device=device)[None, :] >= seq_lens[:, None]
+    expected_shape = (batch_size, num_tokens, config.num_outputs)
 
-    out = model(x, padding_mask)
+    out = model(x, seq_lens=seq_lens)
+    assert out.shape == expected_shape
 
     with torch.autocast("cuda", dtype=torch.bfloat16):
-        out = model(x, padding_mask)
+        out = model(x, seq_lens=seq_lens)
+    assert out.shape == expected_shape
 
     loss = out.square().sum()
     loss.backward()
