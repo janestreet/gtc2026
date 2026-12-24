@@ -3,6 +3,7 @@ import collections
 
 import torch
 import torch.utils.cpp_extension
+from benchmark_args import parse_benchmark_args
 from common import EwmaDataset, StepTimer, loss_func
 from model import Config, Model
 
@@ -85,12 +86,11 @@ def parse_args():
     parser.add_argument("--input-size",      type=int, default=256,  help="number of input features per token")
     parser.add_argument("--output-size",     type=int, default=256,  help="number of output features per token")
     parser.add_argument("--batch-size",      type=int, default=32,   help="number of sequences per training batch")
-    parser.add_argument("--num-batches",     type=int, default=10,   help="total number of training batches to run in the test")
     parser.add_argument("--hidden-size",     type=int, default=1536, help="hidden dimension of the transformer")
     parser.add_argument("--projection-size", type=int, default=3072, help="projection dimension in the feed-forward blocks")
     parser.add_argument("--num-heads",       type=int, default=12,   help="number of attention heads per block")
     parser.add_argument("--seed",            type=int, default=4242, help="random seed for reproducibility")
-    return parser.parse_args()
+    return parse_benchmark_args(parser, warmup_batches=5)
 
 
 def main():
@@ -119,8 +119,8 @@ def main():
 
     # We skip the first couple of timings because those incorporate a lot of startup
     # cost that we don't want to measure in our steady-state training average.
-    timings = timer.all_timings()
-    mean_time = sum(timings[5:]) / len(timings[5:])
+    timings = timer.all_timings()[args.warmup_batches:]
+    mean_time = sum(timings) / len(timings)
     print(f"Mean step time: {mean_time:.2f}ms")
 
 if __name__ == "__main__":

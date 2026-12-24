@@ -2,6 +2,7 @@ import argparse
 
 import torch
 import torch.nn as nn
+from benchmark_args import parse_benchmark_args
 from common import EwmaDataset, StepTimer
 from model import Config, Model
 
@@ -36,12 +37,11 @@ def parse_args():
     parser.add_argument("--input-size",      type=int, default=256,  help="number of input features per token")
     parser.add_argument("--output-size",     type=int, default=256,  help="number of output features per token")
     parser.add_argument("--batch-size",      type=int, default=1,    help="number of sequences per inference batch")
-    parser.add_argument("--num-batches",     type=int, default=10,   help="total number of inference batches to run in the test")
     parser.add_argument("--hidden-size",     type=int, default=1536, help="hidden dimension of the transformer")
     parser.add_argument("--projection-size", type=int, default=3072, help="projection dimension in the feed-forward blocks")
     parser.add_argument("--num-heads",       type=int, default=12,   help="number of attention heads per block")
     parser.add_argument("--seed",            type=int, default=4242, help="random seed for reproducibility")
-    return parser.parse_args()
+    return parse_benchmark_args(parser, warmup_batches=2)
 
 
 def main():
@@ -69,8 +69,8 @@ def main():
     inference(dataloader, model, timer)
     torch.cuda.synchronize()
 
-    timings = timer.all_timings()
-    mean_time = sum(timings[2:]) / len(timings[2:])
+    timings = timer.all_timings()[args.warmup_batches:]
+    mean_time = sum(timings) / len(timings)
     print(f"Mean step time: {mean_time:.2f}ms")
 
 
