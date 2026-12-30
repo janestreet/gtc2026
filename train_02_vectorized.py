@@ -27,7 +27,7 @@ class Logger:
 
     def log_gradients_average(self, model):
         for name, param in model.named_parameters():
-            self.gradients_avg[name].append(param.abs().mean())
+            self.gradients_avg[name].append(param.grad.abs().mean())
 
 
 def train(dataloader, model: Model, timer):
