@@ -14,6 +14,7 @@ class Logger:
         self.covar_accum = torch.zeros(len(responders), device=device)
         self.gradients_avg = collections.defaultdict(list)
 
+    @torch.no_grad()
     def update(self, preds, targets):
         self.preds_squared += (preds**2).view(-1, len(self.responders)).sum(dim=0)
         self.targets_squared += (targets**2).view(-1, len(self.responders)).sum(dim=0)
